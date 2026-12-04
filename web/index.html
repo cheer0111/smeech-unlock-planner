@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a1425">
+  <meta name="description" content="输入本局合奏棋子和现有手牌，计算金铲铲之战 S19 史密奇的九羁绊解锁阵容。">
+  <title>史密奇解锁助手 · 金铲铲 S19</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="season"><span class="sound-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>金铲铲之战 <span class="season-divider"></span> 棱彩音乐盛典</div>
+      <span class="version">S19 · 19.1</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <span class="hero-portrait" aria-hidden="true">9</span>
+      <h1>史密奇解锁助手</h1>
+    </div>
+
+    <div class="workspace">
+      <form class="inputs" id="planner" autocomplete="off">
+        <section class="panel" aria-labelledby="collab-title">
+          <div class="panel-heading">
+            <h2 id="collab-title"><span class="heading-icon purple" aria-hidden="true">♫</span>本局合奏</h2>
+            <button class="text-button muted" id="clear-collab" type="button" hidden>清空</button>
+          </div>
+          <div class="input-line">
+            <input id="collab-input" maxlength="250" aria-label="本局合奏棋子" aria-describedby="collab-feedback" aria-controls="group-results" spellcheck="false">
+            <button class="button subtle" id="add-collab" type="button">加入</button>
+            <button class="button subtle" data-picker="collab" type="button">点选</button>
+          </div>
+          <p class="feedback" id="collab-feedback" aria-live="polite" hidden></p>
+          <div class="chips" id="collab-chips" aria-label="已选合奏棋子" hidden></div>
+          <div class="group-results" id="group-results" aria-label="候选合奏组合" hidden></div>
+        </section>
+
+        <section class="panel" aria-labelledby="hand-title">
+          <div class="panel-heading">
+            <h2 id="hand-title"><span class="heading-icon gold" aria-hidden="true">▤</span>我的手牌<span id="hand-count" class="count" hidden></span></h2>
+            <button class="text-button muted" id="clear-hand" type="button" hidden>清空</button>
+          </div>
+          <label class="screen-reader" for="hand-input">输入场上和备战席棋子</label>
+          <textarea id="hand-input" rows="2" maxlength="6000" aria-controls="hand-matches" aria-describedby="hand-feedback" spellcheck="false"></textarea>
+          <div class="hand-matches" id="hand-matches" role="group" aria-label="可加入的手牌" hidden></div>
+          <div class="input-links hand-actions">
+            <button class="text-button" data-picker="hand" type="button">弈子列表</button>
+            <button class="button subtle compact" id="add-hand" type="button">批量加入</button>
+          </div>
+          <p class="feedback" id="hand-feedback" aria-live="polite" hidden></p>
+          <div class="chips" id="hand-chips" aria-label="已选手牌" hidden></div>
+        </section>
+
+        <details class="panel settings" id="settings">
+          <summary><span>对局设置</span><span class="settings-label" id="settings-summary">9 级 · 9 人口</span></summary>
+          <div class="settings-content">
+            <div class="settings-fields">
+              <label for="level">当前等级<select id="level"><option value="1">1 级</option><option value="2">2 级</option><option value="3">3 级</option><option value="4">4 级</option><option value="5">5 级</option><option value="6">6 级</option><option value="7">7 级</option><option value="8">8 级</option><option value="9" selected>9 级</option><option value="10">10 级</option><option value="11">11 级</option></select></label>
+              <label for="extra">额外人口<select id="extra"><option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option></select></label>
+            </div>
+            <label class="check"><input id="only-owned" type="checkbox">只用已有棋子</label>
+            <div class="settings-section">
+              <div class="input-links"><span>已解锁、还可搜的弈子</span><button class="text-button" data-picker="open" type="button">选择</button></div>
+              <div class="chips" id="open-chips" aria-label="可以搜到的解锁弈子" hidden></div>
+            </div>
+            <div class="settings-section">
+              <div class="input-links"><span>已装备的纹章</span><button class="text-button" id="add-emblem" type="button" disabled>添加</button></div>
+              <div id="emblems" class="emblems" hidden></div>
+            </div>
+          </div>
+        </details>
+
+        <div class="form-actions">
+          <button class="button primary" id="solve" type="submit">计算解锁阵容</button>
+          <button class="text-button" id="example" type="button">试用示例</button>
+        </div>
+      </form>
+
+      <section class="panel results" id="results" aria-labelledby="results-title" aria-busy="false">
+        <div class="panel-heading results-heading">
+          <h2 id="results-title"><span class="heading-icon gold" aria-hidden="true">◇</span>解锁方案</h2>
+          <span class="result-counter" id="result-counter" hidden></span>
+        </div>
+        <div id="result-body" class="result-body">
+          <div class="empty">
+            <div class="hex-formation" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <strong>等待计算</strong>
+          </div>
+        </div>
+        <p id="result-note" class="result-note" hidden></p>
+      </section>
+    </div>
+
+    <footer>
+      <a href="https://www.taptap.cn/moment/877554340288528895" target="_blank" rel="noreferrer">19.1 版本公告</a>
+      <a href="https://www.tftclimb.com/en/cheatsheet/tft-collab" target="_blank" rel="noreferrer">合奏组合来源</a>
+    </footer>
+  </main>
+
+  <dialog id="picker" aria-labelledby="picker-title">
+    <div class="dialog-inner">
+      <div class="panel-heading">
+        <h2 id="picker-title">弈子列表</h2>
+        <button class="button subtle compact" id="close-picker" type="button">完成</button>
+      </div>
+      <label class="screen-reader" for="picker-search">搜索棋子</label>
+      <input id="picker-search" type="search" placeholder="搜索棋子" spellcheck="false">
+      <div class="filters" id="picker-filters" aria-label="按费用筛选"></div>
+      <div class="picker-grid" id="picker-grid" aria-label="棋子"></div>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript>请启用 JavaScript 以计算阵容。</noscript>
+</body>
+</html>
