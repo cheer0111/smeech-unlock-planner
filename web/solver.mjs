@@ -1,4 +1,5 @@
 import { heroes, traits } from './data.mjs';
+import { assignEmblems, cleanOwnedEmblems } from './emblems.mjs';
 
 export const goal = 9;
 export const heroById = new Map(heroes.map(hero => [hero.id, hero]));
@@ -20,12 +21,16 @@ function makePool({ hand = {}, collab = [], emblems = [], open = [] }) {
     const stars = owned ? Math.min(4, Math.max(1, Number(hand[hero.id]) || 1)) : 1;
     const counted = new Set(hero.traits.map(id => traitIndex.get(id)));
     if (collabIds.has(hero.id)) counted.add(collabIndex);
+    let emblemSlots = 3;
     for (const emblem of emblems) {
       const index = traitIndex.get(emblem.trait);
-      if (hero.id === emblem.hero && owned && traits[index]?.emblem) counted.add(index);
+      if (hero.id === emblem.hero && owned && emblemSlots && traits[index]?.emblem && !counted.has(index)) {
+        counted.add(index);
+        emblemSlots--;
+      }
     }
     const contributions = [...counted].map(index => ({ index, amount: index === kdaIndex ? stars : 1 }));
-    return { ...hero, owned, stars, contributions, available: owned || !hero.locked || openIds.has(hero.id) };
+    return { ...hero, owned, stars, contributions, emblemSlots, available: owned || !hero.locked || openIds.has(hero.id) };
   });
 }
 
@@ -45,7 +50,7 @@ function remove(unit, counts) {
 }
 
 function boardScore(board) {
-  return [board.missing.length, board.gold, -board.upgraded, -board.active, -board.strength, -board.used];
+  return [board.missing.length, board.gold, board.placements.length, -board.upgraded, -board.active, -board.strength, -board.used];
 }
 
 function compareScore(a, b) {
@@ -64,8 +69,13 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
   const capacity = Math.min(14, Math.max(9, Number(input.level) || 9) + Math.max(0, Number(input.extra) || 0));
   const pool = makePool(input).filter(unit => unit.available);
   const onlyOwned = Boolean(input.onlyOwned);
+  const stock = Object.entries(cleanOwnedEmblems(input.ownedEmblems)).map(([id, quantity]) => ({ id, quantity, index: traitIndex.get(id) }));
+  const emblemPotential = new Int16Array(traits.length);
+  for (const { index, quantity } of stock) {
+    emblemPotential[index] = Math.min(thresholds[index], quantity * (index === kdaIndex ? 4 : 1));
+  }
   const owned = pool.filter(unit => unit.owned).sort((a, b) => b.stars - a.stars || b.contributions.length - a.contributions.length);
-  const shop = onlyOwned ? [] : pool.filter(unit => !unit.owned && unit.contributions.length > 0);
+  const shop = onlyOwned ? [] : pool.filter(unit => !unit.owned && (unit.contributions.length > 0 || stock.length > 0));
   shop.sort((a, b) => a.cost - b.cost || b.contributions.length - a.contributions.length);
   const byId = new Map(pool.map(unit => [unit.id, unit]));
   const picks = [];
@@ -73,9 +83,37 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
   const solutions = [];
   const variants = new Map();
   let ownedBest = null;
+  const started = now();
+  let deadline = started + Math.min(470, milliseconds * 0.42);
+  let visited = 0;
+  let timedOut = false;
+  const checkMask = stock.length ? 127 : 2047;
+
+  function stop() {
+    if ((++visited & checkMask) === 0 && now() >= deadline) timedOut = true;
+    return timedOut;
+  }
+
+  function potentialActive(active, tally) {
+    for (const { index } of stock) {
+      if (tally[index] < thresholds[index] && tally[index] + emblemPotential[index] >= thresholds[index]) active++;
+    }
+    return active;
+  }
 
   function capture(active, used, missing, gold, upgraded, strength, recordOwned) {
-    const score = [missing, gold, -upgraded, -active, -strength, -used];
+    let placements = [];
+    if (active < goal && stock.length) {
+      const potential = Math.min(goal, potentialActive(active, counts));
+      if ((!recordOwned && potential < goal) || (recordOwned && potential < Math.min(goal, ownedBest?.active ?? 0))) return;
+      if (potential > active) {
+        const allocation = assignEmblems(picks, counts, stock, potential - active, stop);
+        active += allocation.gain;
+        placements = allocation.placements;
+      }
+    }
+
+    const score = [missing, gold, placements.length, -upgraded, -active, -strength, -used];
     if (active < goal && (!recordOwned || (ownedBest && (active < ownedBest.active ||
       (active === ownedBest.active && compareScore(score, boardScore(ownedBest)) >= 0))))) return;
     if (active >= goal && !recordOwned && solutions.length >= 6 && compareScore(score, boardScore(solutions.at(-1))) >= 0) return;
@@ -88,8 +126,12 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
       (active === ownedBest.active && compareScore(score, boardScore(ownedBest)) < 0));
     if (!updateOwned && current && compareScore(score, boardScore(current)) >= 0) return;
 
-    const lit = traits.flatMap((trait, index) => counts[index] >= thresholds[index] ? [{ id: trait.id, count: counts[index] }] : []);
-    const board = { ids, active, used, gold, upgraded, strength, missing: absent, lit };
+    const resultingCounts = placements.length ? counts.slice() : counts;
+    for (const { index, amount } of placements) resultingCounts[index] += amount;
+    const lit = traits.flatMap((trait, index) => resultingCounts[index] >= thresholds[index]
+      ? [{ id: trait.id, count: resultingCounts[index] }] : []);
+    const board = { ids, active, used, gold, upgraded, strength, missing: absent, lit,
+      placements: placements.map(({ hero, trait }) => ({ hero, trait })) };
     if (updateOwned) ownedBest = board;
     if (active < goal) return;
     if (current) solutions.splice(solutions.indexOf(current), 1);
@@ -128,15 +170,6 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
     picks.length = 0;
   }
 
-  const started = now();
-  let deadline = started + Math.min(470, milliseconds * 0.42);
-  let visited = 0;
-  let timedOut = false;
-  function stop() {
-    if ((++visited & 2047) === 0 && now() >= deadline) timedOut = true;
-    return timedOut;
-  }
-
   function visitOwned(index, used, active, upgraded, strength) {
     if (stop()) return;
     capture(active, used, 0, 0, upgraded, strength, true);
@@ -162,12 +195,16 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
   // The exhaustive pass below proves the order whenever it finishes.
   const candidates = [...owned, ...shop];
   let frontier = [{ indices: [], counts: new Int16Array(traits.length), active: 0, used: 0, missing: 0, gold: 0, upgraded: 0, strength: 0 }];
-  const beamDeadline = Math.min(started + milliseconds * 0.58, now() + 180);
-  for (let depth = 0; depth < capacity && frontier.length && now() < beamDeadline; depth++) {
+  deadline = Math.min(started + milliseconds * 0.58, now() + 180);
+  timedOut = false;
+  visited = 0;
+  for (let depth = 0; depth < capacity && frontier.length && !timedOut && now() < deadline; depth++) {
     const next = [];
     const seen = new Set();
     for (const parent of frontier) {
+      if (timedOut) break;
       for (let index = 0; index < candidates.length; index++) {
+        if (stop()) break;
         const unit = candidates[index];
         const used = parent.used + unit.slots;
         const missing = parent.missing + Number(!unit.owned);
@@ -178,10 +215,11 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
         seen.add(key);
         const updated = parent.counts.slice();
         const active = parent.active + add(unit, updated);
+        const potential = potentialActive(active, updated);
         const gold = parent.gold + (unit.owned ? 0 : unit.cost);
         const upgraded = parent.upgraded + unit.stars - 1;
         const strength = parent.strength + unit.cost * unit.stars;
-        if (active >= goal) {
+        if (potential >= goal) {
           const units = indices.map(i => candidates[i]);
           for (const member of units) {
             picks.push(member);
@@ -196,7 +234,7 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
         for (let i = 0; i < traits.length; i++) {
           if (updated[i] < thresholds[i]) progress += updated[i] / thresholds[i];
         }
-        const priority = active * 9 + progress * 3.3 - missing * 2.7 - gold * 0.16 + upgraded * 0.4;
+        const priority = active * 9 + (potential - active) * 6 + progress * 3.3 - missing * 2.7 - gold * 0.16 + upgraded * 0.4;
         next.push({ indices, counts: updated, active, used, missing, gold, upgraded, strength, priority });
       }
     }
@@ -210,15 +248,19 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
   const maximumContribution = Math.max(1, ...shop.map(unit => unit.contributions.length));
 
   function enoughPotential(active, remaining) {
-    if (active + remaining * maximumContribution < goal) return false;
+    if (active + stock.length + remaining * maximumContribution < goal) return false;
     let oneShort = 0;
     let twoShort = 0;
+    let required = goal - active;
     for (let i = 0; i < traits.length; i++) {
       const gap = thresholds[i] - counts[i];
-      if (gap === 1) oneShort++;
-      if (gap === 2) twoShort++;
+      if (gap <= 0) continue;
+      const optimisticGap = gap - emblemPotential[i];
+      if (optimisticGap <= 0) required--;
+      if (optimisticGap === 1) oneShort++;
+      if (optimisticGap === 2) twoShort++;
     }
-    const required = goal - active;
+    if (required <= 0) return true;
     if (remaining === 1) return oneShort >= required;
     const minContributions = required + Math.max(0, required - oneShort) + Math.max(0, required - oneShort - twoShort);
     return minContributions <= remaining * maximumContribution;
@@ -227,7 +269,7 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
   function addFromShop(first, target, remaining, used, active, gold, upgraded, strength) {
     if (stop()) return;
     if (remaining === 0) {
-      if (active >= goal) capture(active, used, target, gold, upgraded, strength, false);
+      capture(active, used, target, gold, upgraded, strength, false);
       return;
     }
     if (!enoughPotential(active, remaining)) return;
@@ -258,7 +300,7 @@ export function solve(input, { milliseconds = 1450, now = () => performance.now(
     let possible = 0;
     const suffix = ownedSuffix[first];
     for (let i = 0; i < traits.length; i++) {
-      if (counts[i] + suffix[i] >= thresholds[i]) possible++;
+      if (counts[i] + suffix[i] + emblemPotential[i] >= thresholds[i]) possible++;
     }
     if (possible + target * maximumContribution < goal) return;
     // Add as many useful owned units as possible before asking the shop to fill a gap.

@@ -63,7 +63,7 @@ input::placeholder, textarea::placeholder { color: #ab9db8; opacity: 1; }
 textarea { display: block; resize: vertical; min-height: 76px; }
 select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #c2acd5 50%), linear-gradient(135deg, #c2acd5 50%, transparent 50%); background-position: calc(100% - 17px) center, calc(100% - 12px) center; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 27px; }
 .input-line { display: flex; gap: 8px; align-items: stretch; }
-.input-line input { flex: 1; }
+.input-line input, .input-line select { flex: 1; }
 .input-line input[aria-invalid='true'] { border-color: #b36e77; }
 .input-links { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 9px; }
 .hand-actions { justify-content: flex-end; }
@@ -92,6 +92,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .chip .unit-avatar { width: 27px; height: 24px; font-size: .68rem; }
 .chip button { display: grid; place-items: center; border: 0; background: transparent; line-height: 1; border-radius: 5px; padding: 5px; color: var(--muted); }
 .chip button:hover { background: #503e5d; color: var(--ink); }
+.emblem-chip { padding-inline-start: 8px; }
 .chip .star { color: var(--gold); font-size: .8rem; padding-inline: 3px; white-space: nowrap; }
 .chip-name { overflow-wrap: anywhere; }
 .group-results { margin-top: 13px; display: grid; gap: 8px; }
@@ -154,6 +155,7 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .unit-card.missing .unit-meta { color: var(--gold); }
 .unit-card .collab-dot { position: absolute; right: 3px; top: 3px; border-radius: 5px; padding: 1px 4px; background: #412759; color: #f1d7ff; font-size: .84rem; line-height: 1.25; }
 .trait-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.emblem-assignments { list-style: none; margin: 0; padding: 0; }
 .trait-chip { border: 1px solid #544360; background: #32263e; border-radius: 7px; padding: 3px 7px; font-size: .875rem; color: #ebd9f8; white-space: nowrap; }
 .trait-chip.collab { color: #f0d5ff; border-color: #865fa7; background: #442e58; }
 .trait-chip b { color: var(--lavender); margin-right: 4px; font-variant-numeric: tabular-nums; }

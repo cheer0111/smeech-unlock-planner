@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1a1425">
-  <meta name="description" content="输入本局合奏棋子和现有手牌，计算金铲铲之战 S19 史密奇的九羁绊解锁阵容。">
-  <title>史密奇解锁助手 · 金铲铲 S19</title>
+  <meta name="description" content="按合奏弈子、手牌和纹章计算金铲铲之战与云顶之弈 S19 的史密奇解锁方案。">
+  <title>史密奇解锁助手 · S19</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
 </head>
@@ -54,6 +54,18 @@
           </div>
           <p class="feedback" id="hand-feedback" aria-live="polite" hidden></p>
           <div class="chips" id="hand-chips" aria-label="已选手牌" hidden></div>
+        </section>
+
+        <section class="panel" aria-labelledby="owned-emblems-title">
+          <div class="panel-heading">
+            <h2 id="owned-emblems-title"><span class="heading-icon purple" aria-hidden="true">✦</span>已有纹章</h2>
+          </div>
+          <div class="input-line">
+            <label class="screen-reader" for="owned-emblem-type">已有纹章类型</label>
+            <select id="owned-emblem-type"><option value="">选择纹章</option></select>
+            <button class="button subtle" id="add-owned-emblem" type="button" disabled>添加</button>
+          </div>
+          <div class="chips" id="owned-emblem-chips" role="group" aria-label="未装备的纹章" hidden></div>
         </section>
 
         <details class="panel settings" id="settings">

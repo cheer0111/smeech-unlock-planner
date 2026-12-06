@@ -9,6 +9,7 @@ const assets = {
   'app.mjs': 'text/javascript; charset=utf-8',
   'data.mjs': 'text/javascript; charset=utf-8',
   'input.mjs': 'text/javascript; charset=utf-8',
+  'emblems.mjs': 'text/javascript; charset=utf-8',
   'solver.mjs': 'text/javascript; charset=utf-8',
   'worker.mjs': 'text/javascript; charset=utf-8',
 };

@@ -1,9 +1,11 @@
 import { heroes, traits } from './data.mjs';
+import { cleanOwnedEmblems } from './emblems.mjs';
 import { goal, heroById, solve } from './solver.mjs';
 import { groups, matchCollabGroups, matchSections, nameFragment, normalize, parseNames } from './input.mjs';
 
 const $ = id => document.getElementById(id);
 const traitById = new Map(traits.map(trait => [trait.id, trait]));
+const emblemTraits = traits.filter(trait => trait.emblem);
 const collabRoster = new Set(['sona', ...groups.flat()]);
 const storageKey = 'smeech-unlock-19.1';
 
@@ -37,6 +39,7 @@ function cleanState(input = {}) {
     level: numberInRange(input.level, 1, 11, 9),
     extra: numberInRange(input.extra, 0, 3, 0),
     onlyOwned: input.onlyOwned === true,
+    ownedEmblems: cleanOwnedEmblems(input.ownedEmblems),
     emblems: Array.isArray(input.emblems) ? input.emblems.slice(0, 8).filter(emblem => emblem && typeof emblem === 'object')
       .map(emblem => ({ hero: Object.hasOwn(hand, emblem.hero) ? emblem.hero : '', trait: traitById.get(emblem.trait)?.emblem ? emblem.trait : '' })) : [],
   };
@@ -271,6 +274,26 @@ function option(label, value) {
   return item;
 }
 
+function renderOwnedEmblems() {
+  const list = $('owned-emblem-chips');
+  const owned = emblemTraits.filter(trait => state.ownedEmblems[trait.id]);
+  list.hidden = !owned.length;
+  list.replaceChildren(...owned.map(({ id, name }) => {
+    const chip = create('span', 'chip emblem-chip');
+    const remove = button('−', '', () => {
+      if (--state.ownedEmblems[id] === 0) delete state.ownedEmblems[id];
+      changed();
+      ($(`remove-owned-emblem-${id}`) || $('owned-emblem-type')).focus();
+    });
+    remove.id = `remove-owned-emblem-${id}`;
+    remove.setAttribute('aria-label', `减少一枚${name}纹章`);
+    chip.append(create('span', '', `${name} ×${state.ownedEmblems[id]}`), remove);
+    return chip;
+  }));
+  const id = $('owned-emblem-type').value;
+  $('add-owned-emblem').disabled = !id || state.ownedEmblems[id] === Number.MAX_SAFE_INTEGER;
+}
+
 function renderEmblems(ids) {
   $('add-emblem').disabled = ids.length === 0 || state.emblems.length >= 8;
   $('emblems').hidden = !state.emblems.length;
@@ -287,7 +310,7 @@ function renderEmblems(ids) {
     });
     const nativeTraits = new Set(heroById.get(assignment.hero)?.traits || []);
     const otherTraits = state.emblems.filter((other, index) => index !== i && other.hero === assignment.hero && other.trait).map(other => other.trait);
-    const available = traits.filter(trait => trait.emblem && !nativeTraits.has(trait.id) && !otherTraits.includes(trait.id));
+    const available = emblemTraits.filter(trait => !nativeTraits.has(trait.id) && !otherTraits.includes(trait.id));
     const emblem = create('select');
     emblem.setAttribute('aria-label', `纹章 ${i + 1} 羁绊`);
     emblem.disabled = !assignment.hero || otherTraits.length >= 3;
@@ -321,6 +344,7 @@ function renderInputs() {
   $('settings-summary').textContent = state.level < 9 ? `${state.level} 级 · 按升 9 后 ${slots} 人口算` : `${state.level} 级 · ${slots} 人口`;
   renderGroups();
   renderHandMatches();
+  renderOwnedEmblems();
   renderEmblems(ids);
 }
 
@@ -589,6 +613,16 @@ function showResults() {
     body.append(section);
   }
 
+  if (board.placements.length) {
+    const section = create('div', 'result-section');
+    const assignments = create('ul', 'trait-chips emblem-assignments');
+    assignments.id = 'emblem-assignments';
+    assignments.append(...board.placements.map(({ hero, trait }) =>
+      create('li', 'trait-chip', `${traitById.get(trait).name} → ${heroById.get(hero).name}`)));
+    section.append(create('h3', '', '纹章分配'), assignments);
+    body.append(section);
+  }
+
   if (board.lit.length) {
     const section = create('div', 'result-section');
     const chips = create('div', 'trait-chips');
@@ -732,6 +766,13 @@ $('clear-collab').addEventListener('click', () => {
 $('level').addEventListener('change', event => { state.level = Number(event.target.value); changed(); });
 $('extra').addEventListener('change', event => { state.extra = Number(event.target.value); changed(); });
 $('only-owned').addEventListener('change', event => { state.onlyOwned = event.target.checked; changed(); });
+$('owned-emblem-type').append(...emblemTraits.map(trait => option(trait.name, trait.id)));
+$('owned-emblem-type').addEventListener('change', renderOwnedEmblems);
+$('add-owned-emblem').addEventListener('click', () => {
+  const id = $('owned-emblem-type').value;
+  state.ownedEmblems[id] = (state.ownedEmblems[id] || 0) + 1;
+  changed();
+});
 $('add-emblem').addEventListener('click', () => { state.emblems.push({ hero: '', trait: '' }); changed(); });
 $('picker-search').addEventListener('input', renderPicker);
 $('close-picker').addEventListener('click', () => $('picker').close());

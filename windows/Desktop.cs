@@ -14,9 +14,10 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly: AssemblyTitle("史密奇解锁助手")]
 [assembly: AssemblyProduct("史密奇解锁助手")]
-[assembly: AssemblyDescription("金铲铲之战 S19 合奏及史密奇解锁计算工具")]
-[assembly: AssemblyVersion("19.1.0.0")]
-[assembly: AssemblyFileVersion("19.1.0.0")]
+[assembly: AssemblyDescription("金铲铲之战与云顶之弈 S19 史密奇解锁和纹章分配工具")]
+[assembly: AssemblyVersion("19.1.1.0")]
+[assembly: AssemblyFileVersion("19.1.1.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 
 internal static class Program
 {
