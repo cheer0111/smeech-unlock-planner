@@ -6,7 +6,7 @@ An independent board planner for Golden Spatula and Teamfight Tactics (TFT) Set 
 
 ## Windows download
 
-Download and open the EXE on Windows 10 or 11 x64. It uses the system Microsoft Edge WebView2 Runtime and calculates boards offline. The executable is unsigned. [Download SmeechPlanner-win-x64.exe](https://github.com/cheer0111/smeech-unlock-planner/releases/latest/download/SmeechPlanner-win-x64.exe) · [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
+Download and open the EXE on Windows 10 or 11 x64. It uses the system Microsoft Edge WebView2 Runtime. The release bundles all 94 champion portraits, and both portrait display and board calculation work offline. The executable is unsigned. [Download SmeechPlanner-win-x64.exe](https://github.com/cheer0111/smeech-unlock-planner/releases/latest/download/SmeechPlanner-win-x64.exe) · [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## How to use it
 
@@ -44,4 +44,4 @@ Open the local page in a browser. See the build guide for tests and Windows pack
 - Teamfight Tactics 19.1 unlock mechanics and Set 19 trait overview. [Patch notes](https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/) · [Set overview](https://teamfighttactics.leagueoflegends.com/en-us/news/media/tft-set-19-prismatic-tour-overview/)
 - The 40 recorded Collab groups were checked against two Set 19 resources. [Mobalytics](https://mobalytics.gg/tft/guides/set-19-collab-combinations) · [TFTClimb](https://www.tftclimb.com/en/cheatsheet/tft-collab)
 
-The public release uses text tiles to identify champions. [Third-party component notices](THIRD_PARTY_NOTICES.md#third-party-component-notices)
+The repository's browser preview uses text tiles for champions. [Third-party component notices](THIRD_PARTY_NOTICES.md#third-party-component-notices)

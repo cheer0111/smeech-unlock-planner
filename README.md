@@ -6,7 +6,7 @@
 
 ## 下载 Windows 版
 
-下载 EXE 后双击打开。应用适用于 Windows 10 或 11 x64，使用系统的 Microsoft Edge WebView2 运行时。配阵可离线计算。发布的 EXE 为未签名版本。 [下载 SmeechPlanner-win-x64.exe](https://github.com/cheer0111/smeech-unlock-planner/releases/latest/download/SmeechPlanner-win-x64.exe) · [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)
+下载 EXE 后双击打开。应用适用于 Windows 10 或 11 x64，使用系统的 Microsoft Edge WebView2 运行时。发布包内置 94 张弈子头像，显示头像和配阵计算均可离线完成。发布的 EXE 为未签名版本。 [下载 SmeechPlanner-win-x64.exe](https://github.com/cheer0111/smeech-unlock-planner/releases/latest/download/SmeechPlanner-win-x64.exe) · [WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)
 
 ## 使用方法
 
@@ -44,4 +44,4 @@ node scripts/serve.mjs
 - 云顶之弈 19.1 的解锁机制和 S19 羁绊概览。 [版本公告](https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/teamfight-tactics-patch-19-1/) · [赛季概览](https://teamfighttactics.leagueoflegends.com/en-us/news/media/tft-set-19-prismatic-tour-overview/)
 - 40 组合奏名单已逐组核对两份 S19 资料。 [Mobalytics](https://mobalytics.gg/tft/guides/set-19-collab-combinations) · [TFTClimb](https://www.tftclimb.com/en/cheatsheet/tft-collab)
 
-公开版用文字标记棋子。 [第三方组件说明](THIRD_PARTY_NOTICES.md)
+仓库自带的网页预览使用文字棋子牌。 [第三方组件说明](THIRD_PARTY_NOTICES.md)
